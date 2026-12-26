@@ -167,22 +167,16 @@ Program je zadarmo. Platíte len služby, ktoré si vyberiete (ceny overené 26.
 
 ## Úradné tlačivá
 
-Tlačivá patria úradom, preto v repozitári nie sú. Pri inštalácii ich stiahne `tools/stiahni.js` priamo zo stránok úradov a overí, že sa nezmenili.
+Vyhlásenie na uplatnenie nezdaniteľných častí a daňového bonusu je v priečinku `templates` ako nezmenený súbor [zverejnený finančnou správou](https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Zverejnovanie_dok/Vzory_tlaciv/Zavisla_cinnost_5ZD/2026/2026.12.21_vyhlas_nezdan_p1.pdf).
 
-Stránka finančnej správy niekedy sťahovanie zo serverov odmietne. Aplikácia vtedy funguje, len **neponúkne vyhlásenie na nezdaniteľnú časť a daňový bonus**, a stránka `/kontrola` na to upozorní. Riešenie:
-
-1. Otvorte [VYH36v27 na stránke finančnej správy](https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Zverejnovanie_dok/Vzory_tlaciv/Zavisla_cinnost_5ZD/2026/2026.12.21_vyhlas_nezdan_p1.pdf) a uložte súbor.
-2. Premenujte ho na `VYH36v27.pdf`.
-3. Vložte ho do priečinka `templates`. Na Verceli: vo svojej kópii na GitHube **Add file - Upload files**, nahrajte ho do priečinka `templates` a uložte.
-
-Rovnako sa dá doplniť `SP45.docx` ([tlačivo číslo 45](https://www.socpoist.sk/api/idsp/download/99fe9abc-10b9-4e34-b891-811871580893)).
+Tlačivo číslo 45 Sociálnej poisťovne stiahne pri inštalácii `tools/stiahni.js` priamo z jej stránky a overí, že sa nezmenilo. Ak sa to nepodarí, aplikácia funguje bez predbežného prihlásenia. Tlačivo sa dá doplniť ručne: stiahnite [SP45.docx](https://www.socpoist.sk/api/idsp/download/99fe9abc-10b9-4e34-b891-811871580893) a vložte ho do priečinka `templates` (na Verceli vo svojej kópii na GitHube cez **Add file - Upload files**).
 
 ## Čo skontrolovať každý rok
 
 Táto verzia má **parametre roku 2027**. Každý rok treba overiť:
 
 - životné minimum a minimálnu mzdu (`PARAMS` v `public/shared/rules.js`), od nich závisia nezdaniteľná časť a upozornenia,
-- vzor vyhlásenia: tlačivo, jeho odtlačok v `tools/stiahni.js` a súradnice políčok v `lib/pdf.js`,
+- vzor vyhlásenia: tlačivo v priečinku `templates` a súradnice políčok v `lib/pdf.js`,
 - schému registračného listu FO (RLZEC) a tlačivo číslo 45 Sociálnej poisťovne,
 - dátové rozhranie dávky 601 (ÚDZS, F-512) a kódy zdravotných poisťovní,
 - SK ISCO-08 a kódy obcí v `public/data`,
@@ -192,7 +186,7 @@ Ak parametre pre rok nástupu chýbajú, aplikácia na to upozorní mzdárku aj 
 
 **Číselníky od 1. 1. 2027.** Zoznamy povolaní a obcí sú podľa vyhlášok [449/2020](https://static.slov-lex.sk/static/SK/ZZ/2020/449/) a [597/2002 Z. z.](https://static.slov-lex.sk/static/SK/ZZ/2002/597/), ktoré od 1. 1. 2027 ruší [zákon č. 344/2026 Z. z.](https://static.slov-lex.sk/static/SK/ZZ/2026/344/20270101.html). Platný zoznam potom zverejňuje Štatistický úrad SR na svojom webe. Jeho stránka bola pri vydaní nedostupná, zmenu kódov sme preto neoverili. Kód pri podaní skontrolujte.
 
-**Aktualizácia programu.** Stiahnite novú verziu a nahraďte ňou súbory okrem `nastavenia.json`, `.env`, loga a priečinka `templates`. V Dockeri potom `docker compose up -d --build`, na Verceli stačí uložiť zmeny do GitHubu.
+**Aktualizácia programu.** Stiahnite novú verziu a nahraďte ňou súbory okrem `nastavenia.json`, `.env` a loga. V Dockeri potom `docker compose up -d --build`, na Verceli stačí uložiť zmeny do GitHubu.
 
 ## Čo je naozaj vyskúšané
 

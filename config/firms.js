@@ -59,7 +59,7 @@ export function problems() {
   if (sp() !== 'vypnute' && v('REZIM')) warn('SP_PRIHLASENIE', `je zapnuté (${sp()}). Každé predbežné prihlásenie potvrďte registračným listom FO do troch dní od doručenia, inak sa naň neprihliada (§ 186 ods. 1 zákona 461/2003 Z. z.)`);
   if (yes('SPLNOMOCNENIA')) { if (single()) warn('SPLNOMOCNENIA', 'sú len pre mzdovú kanceláriu, v režime zamestnavatel sa nepoužijú'); else for (const k of ['ZASTUPCA_MENO', 'ZASTUPCA_DIC', 'ZASTUPCA_REGISTER']) if (!v(k)) stop(k, 'chýba, je potrebné do splnomocnení'); }
   if (yes('KONATEL_ZMLUVY') || yes('SPLNOMOCNENIA')) warn('KONATEL_ZMLUVY', 'zmluvy a splnomocnenia sú vzory, pred použitím ich dajte skontrolovať');
-  if (!here('templates/VYH36v27.pdf')) warn('templates/VYH36v27.pdf', 'chýba úradné tlačivo, vyhlásenie na NČZD a daňový bonus aplikácia neponúkne. Postup je v README, časť Úradné tlačivá');
+  if (!here('templates/VYH36v27.pdf')) warn('templates/VYH36v27.pdf', 'chýba úradné tlačivo, vyhlásenie na NČZD a daňový bonus aplikácia neponúkne. Vráťte ho z repozitára do priečinka templates');
   const now = new Date(), y = now.getFullYear(); const first = Math.min(...Object.keys(PARAMS).map(Number));
   if (y < first) warn('ROK', `daňové parametre sú od roku ${first}. Pri skoršom nástupe aplikácia vyhlásenie na NČZD neponúkne`); else if (!PARAMS[y]) warn('ROK', `aplikácia nemá parametre na rok ${y}, aktualizujte ju`); else if (now.getMonth() === 11 && !PARAMS[y + 1]) warn('ROK', `aplikácia ešte nemá parametre na rok ${y + 1}`);
   if (E.MAIL_OUT) warn('MAIL_OUT', 'e-maily sa neodosielajú, len sa zapisujú do priečinka. Je to len na vývoj, na serveri to vypnite');

@@ -99,7 +99,7 @@ The program is free. Checked on 26 December 2026, without VAT: Vercel Pro [20 to
 
 ## Official forms
 
-The forms belong to the authorities and are not in this repository. `tools/stiahni.js` downloads them from the official pages during installation and checks that they have not changed. The tax administration's site sometimes refuses servers. The app then works without the tax allowance declaration and `/kontrola` says so. Save [VYH36v27](https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Zverejnovanie_dok/Vzory_tlaciv/Zavisla_cinnost_5ZD/2026/2026.12.21_vyhlas_nezdan_p1.pdf) as `templates/VYH36v27.pdf` in your copy.
+The tax allowance declaration is in `templates` as the unmodified file [published by the tax administration](https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Zverejnovanie_dok/Vzory_tlaciv/Zavisla_cinnost_5ZD/2026/2026.12.21_vyhlas_nezdan_p1.pdf). Form no. 45 of the Social Insurance Agency is downloaded from its website during installation by `tools/stiahni.js`, which checks that it has not changed. If that fails, the app works without preliminary registration; save [the form](https://www.socpoist.sk/api/idsp/download/99fe9abc-10b9-4e34-b891-811871580893) as `templates/SP45.docx` yourself.
 
 ## Check every year
 

@@ -1,5 +1,10 @@
 # Zmeny / Changelog
 
+## 0.1.1
+
+- Úradné tlačivo VYH36v27 je priamo súčasťou, netreba ho sťahovať. Vyhlásenie na nezdaniteľnú časť a daňový bonus funguje hneď po inštalácii.
+- The official form VYH36v27 is now included, so the tax allowance declaration works right after installation.
+
 ## 0.1.0
 
 Prvé verejné vydanie, parametre roku 2027. / First public release, 2027 parameters.

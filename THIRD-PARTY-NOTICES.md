@@ -9,6 +9,7 @@ OpenNástup je pod licenciou AGPL-3.0-or-later. Nižšie sú časti, ktoré vytv
 | `fonts/FiraSans-*.ttf`, `public/assets/fonts/fira-sans-*.woff2` | [Fira Sans](https://github.com/mozilla/Fira) | SIL Open Font License 1.1, `OFL-FiraSans.txt` pri písmach |
 | `public/data/isco.json` | SK ISCO-08, Štatistický úrad SR, [vyhláška 449/2020 Z. z.](https://static.slov-lex.sk/static/SK/ZZ/2020/449/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), upravené na zoznam kódov a názvov |
 | `public/data/obce.json` | kódy obcí, Štatistický úrad SR, [vyhláška 597/2002 Z. z.](https://static.slov-lex.sk/static/SK/ZZ/2002/597/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), upravené na zoznam kódov a názvov |
+| `templates/VYH36v27.pdf` | vyhlásenie na uplatnenie nezdaniteľných častí a daňového bonusu, [Finančná správa SR](https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Zverejnovanie_dok/Vzory_tlaciv/Zavisla_cinnost_5ZD/2026/2026.12.21_vyhlas_nezdan_p1.pdf) | úradné tlačivo, nezmenený súbor, licencia AGPL sa naň nevzťahuje / official form, unmodified, not covered by the AGPL |
 
 ## Služba, ktorú aplikácia volá / Service used by the app
 
@@ -16,11 +17,10 @@ Vyhľadanie firmy: [Register právnických osôb, podnikateľov a orgánov verej
 
 ## Sťahuje sa pri inštalácii / Downloaded during installation
 
-Tlačivá a schémy patria svojim vydavateľom a v repozitári nie sú. Sťahuje ich `tools/stiahni.js`. / The forms and schemas belong to their publishers and are not in this repository.
+Tieto súbory patria svojim vydavateľom a v repozitári nie sú. Sťahuje ich `tools/stiahni.js`. / These files belong to their publishers and are not in this repository.
 
 | Súbor / File | Vydavateľ / Publisher |
 |---|---|
-| `VYH36v27.pdf`, vyhlásenie na uplatnenie nezdaniteľných častí a daňového bonusu | Finančná správa SR |
 | `SP45.docx`, tlačivo číslo 45 | Sociálna poisťovňa |
 | `RLZEC-v2027.xsd` (len na testy) | Sociálna poisťovňa |
 | `F-512.xsd`, dávka 601 (len na testy) | Úrad pre dohľad nad zdravotnou starostlivosťou |
