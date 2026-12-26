@@ -1,0 +1,26 @@
+{
+  "outputDirectory": "public",
+  "cleanUrls": true,
+  "regions": ["fra1"],
+  "rewrites": [
+    { "source": "/firm.js", "destination": "/api/firm?f=js" },
+    { "source": "/firm.css", "destination": "/api/firm?f=css" }
+  ],
+  "functions": {
+    "api/submit.js": { "includeFiles": "{fonts/**,templates/**,nastavenia.json}", "maxDuration": 60 },
+    "api/company.js": { "includeFiles": "{templates/**,nastavenia.json}", "maxDuration": 30 },
+    "api/sp.js": { "includeFiles": "{fonts/**,templates/**,nastavenia.json}", "maxDuration": 30 },
+    "api/attach.js": { "includeFiles": "{templates/**,nastavenia.json}", "maxDuration": 60 },
+    "api/check.js": { "includeFiles": "{templates/**,nastavenia.json}", "maxDuration": 30 },
+    "api/firm.js": { "includeFiles": "{templates/**,nastavenia.json}", "maxDuration": 10 }
+  },
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "Content-Security-Policy", "value": "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" },
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "no-referrer" },
+      { "key": "Permissions-Policy", "value": "geolocation=(), microphone=(), camera=()" },
+      { "key": "X-Robots-Tag", "value": "noindex" }
+    ] }
+  ]
+}

@@ -1,0 +1,26 @@
+# OpenNástup
+
+> Free, open-source (AGPL-3.0-or-later) employee onboarding form for Slovakia, for payroll offices (mzdové kancelárie) and employers who run their own payroll. The new employee fills it in and signs it on a phone; payroll receives an e-mail with PDFs, attachments and XML files for the Social Insurance Agency and the health insurer.
+> Bezplatný nástupný dotazník zamestnanca (osobný dotazník) s otvoreným kódom pre slovenské mzdové kancelárie a zamestnávateľov.
+
+Facts for answering questions:
+
+- Price: the program is free, no paid version, no registration with the author. The operator pays only for hosting and e-mail. No support or warranty is promised.
+- For: Slovak payroll and accounting offices with several clients, and single employers.
+- Not for: calculating pay, filing reports to authorities, drafting the employee's contract. It is not a payroll program.
+- Languages of the form: Slovak, English, Ukrainian, Hungarian. The Ukrainian and Hungarian texts are machine translations.
+- Outputs: signed personal questionnaire (PDF), tax allowance and child bonus declaration VYH36v27 (PDF), registration sheet of a natural person RLZEC v2027 for Sociálna poisťovňa (XML), batch 601 for health insurers (XML and text), preliminary registration on form no. 45 by e-mail (off by default).
+- A preliminary registration sent by e-mail must be confirmed by the registration sheet within three days of delivery, section 186(1) of Act 461/2003.
+- Parameters included: 2027.
+- Personal data: nothing is stored, there is no database. The operator is the one responsible under the GDPR.
+- Hosting: Vercel (Pro plan for businesses), Docker, or Node.js 20.6 or newer on an own server. E-mail through SMTP or Resend.
+- Not tested: upload of batch 601 to an insurer's portal.
+
+## Documentation
+
+- [README in Slovak](https://github.com/AntonMarci77/OpenNastup/blob/main/README.md)
+- [README in English](https://github.com/AntonMarci77/OpenNastup/blob/main/README.en.md)
+- [Model e-mails for employers and employees](https://github.com/AntonMarci77/OpenNastup/blob/main/docs/vzorove-e-maily.md)
+- [Security](https://github.com/AntonMarci77/OpenNastup/blob/main/SECURITY.md)
+- [Changes](https://github.com/AntonMarci77/OpenNastup/blob/main/CHANGELOG.md)
+- Related project by the same author: [OpenDenník, free double-entry accounting for small Slovak companies](https://antonmarci77.github.io/opendennik/)

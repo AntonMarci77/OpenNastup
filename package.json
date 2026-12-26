@@ -1,0 +1,25 @@
+{
+  "name": "opennastup",
+  "version": "0.1.0",
+  "description": "OpenNástup - nástupný dotazník zamestnanca pre mzdové kancelárie a zamestnávateľov na Slovensku / free Slovak employee onboarding form",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "author": "Anton Marci",
+  "homepage": "https://antonmarci77.github.io/OpenNastup/",
+  "repository": { "type": "git", "url": "https://github.com/AntonMarci77/OpenNastup.git" },
+  "keywords": ["slovakia", "payroll", "onboarding", "mzdy", "nastupny-dotaznik"],
+  "type": "module",
+  "scripts": {
+    "postinstall": "node tools/stiahni.js --po-instalacii",
+    "start": "node --env-file=.env bin/start.js",
+    "dev": "node tools/dev.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
+    "fflate": "^0.8.4",
+    "nodemailer": "^11.4.0",
+    "pdf-lib": "^1.17.1"
+  },
+  "engines": { "node": ">=20.6" }
+}

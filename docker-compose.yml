@@ -1,0 +1,17 @@
+# Aplikácia a Caddy, ktorý vybaví HTTPS. Pred spustením vyplňte .env (vrátane DOMENA) a nastavenia.json, potom: docker compose up -d --build
+services:
+  nastup:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${DOMENA:?doplňte DOMENA do súboru .env} --to nastup:4173
+    volumes: ["caddy:/data"]
+volumes:
+  caddy:

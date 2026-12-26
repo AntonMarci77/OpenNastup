@@ -1,0 +1,4 @@
+// Skúšanie v počítači: npm run dev. Vymyslená firma, e-maily sa zapíšu do priečinka out a nič sa neodošle. Režim: REZIM=zamestnavatel npm run dev
+const D = { MAIL_OUT: 'out', REZIM: 'kancelaria', FIRMA_NAZOV: 'Vymyslená mzdová, s. r. o.', FIRMA_SKRATKA: 'Vymyslená mzdová', FIRMA_ADRESA: 'Kvetná 12, 831 02 Bratislava', FIRMA_ICO: '99000008', FIRMA_KONTAKT: 'mzdy@example.com', PRIJEMCOVIA: 'mzdy@example.com', ODOSIELATEL: 'nastup@example.com', APP_SECRET: 'len-na-skusanie-0123456789-abcdefghij', SPRAVA_HESLO: 'skusobne-heslo', SKUSKA_EMAILY: 'skuska@example.com', ADRESA_APLIKACIE: 'http://localhost:' + (process.env.PORT || 4173) };
+for (const [k, v] of Object.entries(D)) process.env[k] ||= v;
+await (await import('../bin/start.js')).start(); console.log(`http://localhost:${process.env.PORT || 4173}   heslo na /kontrola: ${process.env.SPRAVA_HESLO}`);
