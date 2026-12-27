@@ -2,9 +2,10 @@
 // Nič nemá predvolenú adresu: kým nastavenie nie je úplné, formulár nič neprijme a nič neodošle.
 import { readFileSync, existsSync } from 'node:fs';
 import { PARAMS } from '../public/shared/rules.js';
+import { picture } from '../lib/picture.js';
 const E = process.env, at = p => new URL('../' + p, import.meta.url), here = p => existsSync(at(p));
 let file = {}, broken = ''; try { file = JSON.parse(readFileSync(new URL('../nastavenia.json', import.meta.url), 'utf8')); } catch (e) { if (e.code !== 'ENOENT') broken = 'súbor nastavenia.json sa nedá prečítať, skontrolujte úvodzovky a čiarky'; }
-const SECRET = ['APP_SECRET', 'SPRAVA_HESLO', 'RESEND_API_KEY', 'SMTP_HESLO', 'ZASTUPCA_RC', 'ZASTUPCA_OP'];
+const SECRET = ['APP_SECRET', 'SPRAVA_HESLO', 'RESEND_API_KEY', 'SMTP_HESLO', 'ZASTUPCA_RC', 'ZASTUPCA_OP', 'ZASTUPCA_PRIHLASENIE', 'ZASTUPCA_PODPIS'];
 const v = k => String(E[k] || (SECRET.includes(k) ? '' : file[k]) || '').trim(), list = s => s.split(/[,;\s]+/).filter(Boolean), yes = k => /^(ano|áno|true|1)$/i.test(v(k));
 const MAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/, ALL = ['sk', 'en', 'ua', 'hu'];
 const office = () => v('REZIM').toLowerCase() === 'kancelaria', single = () => v('REZIM').toLowerCase() === 'zamestnavatel';
@@ -58,6 +59,8 @@ export function problems() {
   if (sp() === 'automaticky' && office() && !list(v('KLIENTI_ICO')).length) warn('KLIENTI_ICO', 'chýba, preto sa automaticky nikto neprihlási. Bez zoznamu by ktokoľvek mohol prihlásiť kohokoľvek do ktorejkoľvek firmy');
   if (sp() !== 'vypnute' && v('REZIM')) warn('SP_PRIHLASENIE', `je zapnuté (${sp()}). Každé predbežné prihlásenie potvrďte registračným listom FO do troch dní od doručenia, inak sa naň neprihliada (§ 186 ods. 1 zákona 461/2003 Z. z.)`);
   if (yes('SPLNOMOCNENIA')) { if (single()) warn('SPLNOMOCNENIA', 'sú len pre mzdovú kanceláriu, v režime zamestnavatel sa nepoužijú'); else for (const k of ['ZASTUPCA_MENO', 'ZASTUPCA_DIC', 'ZASTUPCA_REGISTER']) if (!v(k)) stop(k, 'chýba, je potrebné do splnomocnení'); }
+  if (v('ZASTUPCA_PODPIS') && !picture(v('ZASTUPCA_PODPIS'))) warn('ZASTUPCA_PODPIS', 'nie je obrázok PNG alebo JPG v tvare base64 (najviac 45 kB), tlačivá pre Sociálnu poisťovňu budú bez podpisu');
+  if (yes('SPLNOMOCNENIA') && office()) for (const [f, n] of [['RLZ', 'registračný list zamestnávateľa'], ['EZU', 'dohodu o elektronických službách']]) if (!here(`templates/${f}.pdf`)) warn(`templates/${f}.pdf`, `chýba tlačivo, aplikácia nepripraví ${n}. Stiahne ho príkaz node tools/stiahni.js`);
   if (yes('KONATEL_ZMLUVY') || yes('SPLNOMOCNENIA')) warn('KONATEL_ZMLUVY', 'zmluvy a splnomocnenia sú vzory, pred použitím ich dajte skontrolovať');
   if (!here('templates/VYH36v27.pdf')) warn('templates/VYH36v27.pdf', 'chýba úradné tlačivo, vyhlásenie na NČZD a daňový bonus aplikácia neponúkne. Vráťte ho z repozitára do priečinka templates');
   const now = new Date(), y = now.getFullYear(); const first = Math.min(...Object.keys(PARAMS).map(Number));
@@ -71,8 +74,8 @@ const pub = () => {
   const L = list(v('JAZYKY')).filter(x => ALL.includes(x)), logo = v('FIRMA_LOGO') && !/^https?:/.test(v('FIRMA_LOGO')) ? { src: '/' + v('FIRMA_LOGO').replace(/^\/+/, ''), alt: short() } : null, powers = yes('SPLNOMOCNENIA') && office(), ico = digits(v('FIRMA_ICO'));
   return { key: 'firma', name: v('FIRMA_NAZOV'), short: short(), addr: v('FIRMA_ADRESA'), ico, contact: v('FIRMA_KONTAKT'), langs: L.length ? L : ALL, trial: list(v('SKUSKA_EMAILY')).length > 0,
     autoText: sp() === 'automaticky', mailBy: smtp() ? 'poštový server spoločnosti ' + v('FIRMA_NAZOV') : 'služba Resend', hosting: v('HOSTING') || (E.VERCEL ? 'Vercel' : ''), gdprMore: v('GDPR_DOPLNOK'),
-    contracts: yes('KONATEL_ZMLUVY'), powers, tpl: true, noVyh: !here('templates/VYH36v27.pdf'), source: v('ZDROJOVY_KOD') || 'https://github.com/AntonMarci77/OpenNastup',
-    ...(powers ? { dic: v('ZASTUPCA_DIC'), or: v('ZASTUPCA_REGISTER'), fsId: v('ZASTUPCA_ID_FS'), rep: v('ZASTUPCA_MENO') } : {}), ...(single() ? { company: { name: v('FIRMA_NAZOV'), ico, addr: v('FIRMA_ADRESA'), city: city(v('FIRMA_ADRESA')) } } : {}),
+    contracts: yes('KONATEL_ZMLUVY'), powers, powerDu: powers, tpl: true, noVyh: !here('templates/VYH36v27.pdf'), source: v('ZDROJOVY_KOD') || 'https://github.com/AntonMarci77/OpenNastup',
+    ...(powers ? { dic: v('ZASTUPCA_DIC'), or: v('ZASTUPCA_REGISTER'), fsId: v('ZASTUPCA_ID_FS'), rep: v('ZASTUPCA_MENO'), repRole: v('ZASTUPCA_FUNKCIA') || 'konateľ' } : {}), ...(single() ? { company: { name: v('FIRMA_NAZOV'), ico, addr: v('FIRMA_ADRESA'), city: city(v('FIRMA_ADRESA')) } } : {}),
     head: { ...(logo ? { logo } : {}), text: logo ? '' : short() }, off: problems().some(p => p.lvl === 'stop') };
 };
 // To, čo smie vidieť prehliadač. Príjemcovia, klienti ani osobné údaje zástupcu tu nie sú.
@@ -87,6 +90,6 @@ export default {
     const c = solid();
     return { firma: { ...pub(), ref: 'N', by: v('FIRMA_NAZOV'), byAuto: v('FIRMA_NAZOV'), prereg: sp(), pdfColor: rgbOf(c).map(x => x / 255), theme: { bar: c, acc: c, bg: mix(c, '#ffffff', .95), line: mix(c, '#ffffff', .85) },
       to: () => list(v('PRIJEMCOVIA')), reply: () => v('FIRMA_KONTAKT'), from, urgent: () => list(v('SURNE')), clients: () => office() ? list(v('KLIENTI_ICO')) : [], tel: () => v('MZDY_TELEFON'),
-      secretRep: () => ({ addr: v('ZASTUPCA_ADRESA'), rc: v('ZASTUPCA_RC'), op: v('ZASTUPCA_OP') }), auto: () => sp() === 'automaticky' && (single() || list(v('KLIENTI_ICO')).length > 0) } };
+      secretRep: () => ({ addr: v('ZASTUPCA_ADRESA'), rc: v('ZASTUPCA_RC'), op: v('ZASTUPCA_OP'), login: v('ZASTUPCA_PRIHLASENIE') }), sign: () => v('ZASTUPCA_PODPIS'), auto: () => sp() === 'automaticky' && (single() || list(v('KLIENTI_ICO')).length > 0) } };
   },
 };

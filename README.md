@@ -108,7 +108,7 @@ Každá položka sa dá zadať ako premenná prostredia alebo v súbore `nastave
 | `LIMIT_ZA_HODINU` | | najviac podaní za hodinu, predvolene 30 |
 | `ZDROJOVY_KOD` | | odkaz na zdrojový kód, ak ste program zmenili |
 
-Tajné položky patria **len** do premenných prostredia (alebo do `.env` na vlastnom serveri): `APP_SECRET`, `SPRAVA_HESLO`, `RESEND_API_KEY` alebo `SMTP_SERVER`, `SMTP_PORT`, `SMTP_MENO`, `SMTP_HESLO`, a ak používate splnomocnenia, `ZASTUPCA_RC` a `ZASTUPCA_OP`. Port 465 znamená priame TLS, iný port STARTTLS. Bez šifrovania sa pošta neodošle.
+Tajné položky patria **len** do premenných prostredia (alebo do `.env` na vlastnom serveri): `APP_SECRET`, `SPRAVA_HESLO`, `RESEND_API_KEY` alebo `SMTP_SERVER`, `SMTP_PORT`, `SMTP_MENO`, `SMTP_HESLO`, a ak používate splnomocnenia, `ZASTUPCA_RC`, `ZASTUPCA_OP`, `ZASTUPCA_PRIHLASENIE` a `ZASTUPCA_PODPIS`. Port 465 znamená priame TLS, iný port STARTTLS. Bez šifrovania sa pošta neodošle.
 
 Variabilné symboly zamestnávateľa v nastavení zámerne nie sú. Zamestnávateľ ich napíše zamestnancovi do [e-mailu](docs/vzorove-e-maily.md) a ten ich prepíše do dotazníka.
 
@@ -118,7 +118,15 @@ Na adrese `https://vasa-adresa/?skuska` prejdete celý formulár a všetky e-mai
 
 ### Zmluvy konateľa a splnomocnenia
 
-Predvolene sú vypnuté. `KONATEL_ZMLUVY=ano` pripraví konateľovi, ktorý sa vo firme zamestnáva, zmluvu o výkone funkcie alebo pracovnú zmluvu s dokumentmi okolo nej. `SPLNOMOCNENIA=ano` pridá v režime `kancelaria` splnomocnenia pre daňový úrad, Sociálnu a zdravotnú poisťovňu; zástupcu berie z položiek `ZASTUPCA_MENO`, `ZASTUPCA_DIC`, `ZASTUPCA_REGISTER`, `ZASTUPCA_ID_FS` a `ZASTUPCA_ADRESA`. **Sú to vzory. Pred použitím si ich dajte skontrolovať právnikom**, aplikácia ich ako vzor aj označí.
+Predvolene sú vypnuté. `KONATEL_ZMLUVY=ano` pripraví konateľovi, ktorý sa vo firme zamestnáva, zmluvu o výkone funkcie alebo pracovnú zmluvu s dokumentmi okolo nej. `SPLNOMOCNENIA=ano` pridá v režime `kancelaria` splnomocnenia pre daňový úrad, Sociálnu a zdravotnú poisťovňu; zástupcu berie z položiek `ZASTUPCA_MENO`, `ZASTUPCA_DIC`, `ZASTUPCA_REGISTER`, `ZASTUPCA_ID_FS`, `ZASTUPCA_ADRESA` a `ZASTUPCA_FUNKCIA` (predvolene konateľ). **Sú to vzory. Pred použitím si ich dajte skontrolovať právnikom**, aplikácia ich ako vzor aj označí.
+
+### Nový zamestnávateľ
+
+Keď je zapnuté `SPLNOMOCNENIA` a konateľ uvedie, že firma ešte nikoho nezamestnávala, mzdové oddelenie dostane okrem dotazníka aj vyplnený registračný list zamestnávateľa a dohodu o používaní elektronických služieb Sociálnej poisťovne. Konateľ dostane splnomocnenie s návodom, ako ho podpísať a kam ho poslať.
+
+Tlačivá môže podpísať zástupca zo splnomocnenia. Jeho podpis (PNG alebo JPG najviac 45 kB, prevedený na base64) patrí do **tajnej** premennej `ZASTUPCA_PODPIS`, nikdy nie do repozitára. Podpísané tlačivá idú len mzdovému oddeleniu, človek, ktorý formulár vypĺňa, ich nedostane a v skúšobnom režime sú bez podpisu. `ZASTUPCA_PRIHLASENIE` je prihlasovacie meno zástupcu do eSlužieb, Sociálna poisťovňa ho chce v splnomocnení.
+
+**Pozor:** splnomocnenie obsahuje osobné údaje zástupcu z `ZASTUPCA_RC`, `ZASTUPCA_OP` a `ZASTUPCA_ADRESA` a dostane ho každý, kto vo formulári uvedie, že je konateľ novej firmy. Ak to nechcete, nechajte ich prázdne a doplňte ich do splnomocnenia ručne.
 
 ## Predbežné prihlásenie do Sociálnej poisťovne
 
@@ -169,7 +177,7 @@ Program je zadarmo. Platíte len služby, ktoré si vyberiete (ceny overené 26.
 
 Vyhlásenie na uplatnenie nezdaniteľných častí a daňového bonusu je v priečinku `templates` ako nezmenený súbor [zverejnený finančnou správou](https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Zverejnovanie_dok/Vzory_tlaciv/Zavisla_cinnost_5ZD/2026/2026.12.21_vyhlas_nezdan_p1.pdf).
 
-Tlačivo číslo 45 Sociálnej poisťovne stiahne pri inštalácii `tools/stiahni.js` priamo z jej stránky a overí, že sa nezmenilo. Ak sa to nepodarí, aplikácia funguje bez predbežného prihlásenia. Tlačivo sa dá doplniť ručne: stiahnite [SP45.docx](https://www.socpoist.sk/api/idsp/download/99fe9abc-10b9-4e34-b891-811871580893) a vložte ho do priečinka `templates` (na Verceli vo svojej kópii na GitHube cez **Add file - Upload files**).
+Tlačivo číslo 45, registračný list zamestnávateľa a dohodu o elektronických službách Sociálnej poisťovne stiahne pri inštalácii `tools/stiahni.js` priamo z jej stránky a overí, že sa nezmenili. Ak sa to nepodarí, aplikácia funguje bez nich. Dajú sa doplniť ručne: stiahnite [SP45.docx](https://www.socpoist.sk/api/idsp/download/99fe9abc-10b9-4e34-b891-811871580893) [RLZ.pdf](https://www.socpoist.sk/api/idsp/download/7724d541-99ba-4006-ac51-2e85a2076099) a [EZU.pdf](https://www.socpoist.sk/api/idsp/download/b18e5c18-9d7d-435d-a87b-4b9ff1eb1173) a vložte ich pod týmito názvami do priečinka `templates` (na Verceli vo svojej kópii na GitHube cez **Add file - Upload files**).
 
 ## Čo skontrolovať každý rok
 
@@ -177,7 +185,7 @@ Táto verzia má **parametre roku 2027**. Každý rok treba overiť:
 
 - životné minimum a minimálnu mzdu (`PARAMS` v `public/shared/rules.js`), od nich závisia nezdaniteľná časť a upozornenia,
 - vzor vyhlásenia: tlačivo v priečinku `templates` a súradnice políčok v `lib/pdf.js`,
-- schému registračného listu FO (RLZEC) a tlačivo číslo 45 Sociálnej poisťovne,
+- schému registračného listu FO (RLZEC) a tlačivá Sociálnej poisťovne (číslo 45, registračný list zamestnávateľa, dohoda o elektronických službách),
 - dátové rozhranie dávky 601 (ÚDZS, F-512) a kódy zdravotných poisťovní,
 - SK ISCO-08 a kódy obcí v `public/data`,
 - lehoty a znenie § 186 a § 231 zákona č. 461/2003 Z. z. a znenie dokumentov v `public/shared/docs.js`.

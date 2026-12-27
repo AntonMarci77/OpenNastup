@@ -4,9 +4,10 @@ import { payrollMail, employeeMail } from '../lib/mail.js';
 import { makeDoc, spForm, forms, PNG } from '../lib/pdf.js';
 import { regData, daysTo, lackRlfo, lack601, rlfoXml, xml601, name601, spFormData } from '../lib/reg.js';
 import { autoPrereg } from '../lib/prereg.js';
+import { newForms, company, rlzData, rlzPdf, ezuPdf, lackRlz, filler, signed } from '../lib/novy.js';
 import { docList } from '../public/shared/docs.js';
 import { STEPS, FILES, clean, steps, visible, reqOf } from '../public/shared/schema.js';
-import { vsOk, emailOk, ibanOk, parseRC, ageOn, selfSigned, isKon, norm } from '../public/shared/rules.js';
+import { num, vsOk, emailOk, ibanOk, parseRC, ageOn, selfSigned, isKon, norm } from '../public/shared/rules.js';
 
 const D = /^\d{4}-\d\d-\d\d$/, S = (v, n = 160) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n) : '';
 export function sanitize(x) { // len známe polia a povolené hodnoty
@@ -37,6 +38,7 @@ export function missing(d, brand) {
   if (d.spVs && !vsOk(d.spVs)) m.push('spVs');
   if (d.mail && !emailOk(d.mail)) m.push('mail'); if (d.rc && !parseRC(d.rc).ok) m.push('rc');
   if (d.iban && !ibanOk(d.iban)) m.push('iban'); if (d.coIban && !ibanOk(d.coIban)) m.push('coIban');
+  if (d.pensPct && !(num(d.pensPct) > 0 && num(d.pensPct) <= 100)) m.push('pensPct');
   return m;
 }
 
@@ -61,7 +63,7 @@ export default async function handler(req, res) {
     const later = (Array.isArray(b.later) ? b.later : []).map(k => FILES.find(f => f.k === k)).filter(Boolean);
     Object.assign(d, { _today: today, _todaySk: today.split('-').reverse().join('.'), _later: later.map(f => f.l[0]), _age: ageOn(d.dob, d.start), _files: [...new Set((Array.isArray(b.kinds) ? b.kinds : []).map(String))] });
     const who = norm(`${d.ln} ${d.fn}`).replace(/ /g, '-') || 'zamestnanec';
-    const ctx = { today, sign, rep: firm.secretRep(), stamp: `Podpísané elektronicky podpisom na obrazovke, ${d._todaySk} ${time}, podanie ${ref}, e-mail ${d.mail}` };
+    const ctx = { today, sign, rep: test ? {} : firm.secretRep(), test, stamp: `Podpísané elektronicky podpisom na obrazovke, ${d._todaySk} ${time}, podanie ${ref}, e-mail ${d.mail}` };
     const out = [];
     for (const x of docs) out.push({ ...x, half: isKon(d) && ['vf', 'pz'].includes(x.id) && !selfSigned(d), filename: `${who} - ${x.id}${x.how === 'cert' ? ' NA PODPIS' : ''}.pdf`, content: await makeDoc(x, d, brand, ctx) });
     const up = files(b.files, who + ' - '), att = out.map(o => ({ filename: o.filename, content: o.content }));
@@ -69,6 +71,9 @@ export default async function handler(req, res) {
     // Podklady na registráciu: hotové súbory do prílohy, ak nič nechýba. Zvyšok mzdárka doplní na stránke /sp.
     const days = daysTo(d.start, today), reg = regData(d, brand, ref, today);
     if (test) reg.test = d.mail; // skúška: všetko len tomu, kto skúša
+    // Prvý zamestnanec firmy: tlačivá na jej prihlásenie. Sú podpísané zástupcom, preto idú len mzdovému oddeleniu.
+    let nz = null; if (reg.first) { reg.z = rlzData(d, await company(reg.ico)); const f = newForms(), w = filler(firm, test, REPLY(brand)); nz = { docs: [f.rlz && 'registračný list zamestnávateľa', f.ezu && 'dohoda o elektronických službách'].filter(Boolean), signed: signed(w), lack: f.rlz ? lackRlz(reg) : [] };
+      if (f.rlz) att.push({ filename: `${who} - registracny list zamestnavatela.pdf`, content: await rlzPdf(reg, w, today) }); if (f.ezu) att.push({ filename: `${who} - dohoda EZU.pdf`, content: await ezuPdf(reg, w) }); }
     const full = { ...reg, by: firm.by, tel: firm.tel(), mail: REPLY(brand) };
     const regUrl = `${cfg.base(req)}/sp#${brand[0]}${seal({ ...reg, exp: Math.max(now.getTime(), Date.parse(d.start)) + 30 * 864e5 })}`;
     const rl = lackRlfo(full), z6 = lack601(full), xml = { rlfo: !rl.length, zp: !z6.length, lackR: rl, lackZ: z6, none: reg.zc === '0' };
@@ -77,7 +82,7 @@ export default async function handler(req, res) {
     if (reg.rc && forms.sp()) att.push({ filename: `${who} - SP predbezne prihlasenie.${forms.sp()}`, content: await spForm(spFormData(reg)) });
     const isKnown = known(brand, d.company.ico), auto = await autoPrereg(d, reg, { today, known: isKnown });
     const urgent = test ? [] : days <= 3 || auto.state === 'sent' ? URGENT(brand).filter(x => !TO(brand).includes(x)) : [];
-    const pm = payrollMail(d, brand, { days, today, auto, regUrl, xml, ref, docs: out, files: up, more: Math.max(0, Math.min(60, +b.more || 0)), known: isKnown, test });
+    const pm = payrollMail(d, brand, { days, today, auto, regUrl, xml, ref, docs: out, files: up, nz, noRep: !test && docs.some(x => x.id === 'pmsp') && !ctx.rep.rc, more: Math.max(0, Math.min(60, +b.more || 0)), known: isKnown, test });
     // Pri skúške sa nahraté súbory len vypíšu v e-maile. Adresu nikto neoveril, preto by sa inak dalo poslať čokoľvek komukoľvek.
     await send({ from: FROM(brand), to: test ? [d.mail] : TO(brand), ...(urgent.length ? { cc: urgent } : {}), reply_to: d.mail, subject: (test ? '[SKÚŠKA] ' : '') + pm.subject, html: pm.html, attachments: [...att, ...(test ? [] : up).map(f => ({ filename: f.name, content: f.buf }))] });
     let copy = true; // podanie je už doručené; výpadok kópie nesmie vyvolať opakované odoslanie

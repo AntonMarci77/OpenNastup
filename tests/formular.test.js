@@ -1,7 +1,7 @@
 // Celý formulár s vymysleným nastavením. Sieť je nahradená, nikam sa nič neodošle.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { existsSync, readFileSync } from 'node:fs'; import { mkRC } from './pomocka.js';
 const S = { REZIM: 'kancelaria', FIRMA_NAZOV: 'Vymyslená mzdová, s. r. o.', FIRMA_SKRATKA: 'Vymyslená mzdová', FIRMA_ADRESA: 'Kvetná 12, 831 02 Bratislava', FIRMA_ICO: '99000008', FIRMA_KONTAKT: 'kontakt@example.com', PRIJEMCOVIA: 'mzdy@example.com', ODOSIELATEL: 'nastup@example.com', APP_SECRET: 'len-na-skusanie-0123456789-abcdefghij', SPRAVA_HESLO: 'skusobne-heslo-1', RESEND_API_KEY: 're_vymysleny', ADRESA_APLIKACIE: 'https://nastup.example.com', LIMIT_ZA_HODINU: '1000' };
-const KEYS = [...Object.keys(S), 'SP_PRIHLASENIE', 'KLIENTI_ICO', 'SKUSKA_EMAILY', 'KONATEL_ZMLUVY', 'SPLNOMOCNENIA', 'ZASTUPCA_MENO', 'ZASTUPCA_DIC', 'ZASTUPCA_REGISTER', 'ZASTUPCA_RC', 'SURNE', 'MAIL_OUT', 'VERCEL_ENV', 'VERCEL'];
+const KEYS = [...Object.keys(S), 'SP_PRIHLASENIE', 'KLIENTI_ICO', 'SKUSKA_EMAILY', 'KONATEL_ZMLUVY', 'SPLNOMOCNENIA', 'ZASTUPCA_MENO', 'ZASTUPCA_DIC', 'ZASTUPCA_REGISTER', 'ZASTUPCA_RC', 'ZASTUPCA_OP', 'ZASTUPCA_PODPIS', 'SURNE', 'MAIL_OUT', 'VERCEL_ENV', 'VERCEL'];
 let mails = [], logs = [], reject = ''; const firm = { fullNames: [{ value: 'Vzorový klient s. r. o.' }], identifiers: [{ value: '99000016' }] };
 globalThis.fetch = async (u, o) => { u = String(u); if (u.startsWith('https://api.statistics.sk/')) return new Response(JSON.stringify({ results: [firm] })); assert.equal(u, 'https://api.resend.com/emails'); if (reject) return new Response(JSON.stringify({ message: reject }), { status: 422 }); mails.push(JSON.parse(o.body)); return new Response('{}'); };
 console.error = (...a) => logs.push(a.join(' '));
@@ -46,6 +46,13 @@ test('zmluvy konateľa a splnomocnenia sú vypnuté, zástupca je z nastavenia',
   const { docList, build } = await import('../public/shared/docs.js'), k = { ...D, role: 'kon', konType: 'vf', soleOwner: 'y', soleKon: 'y', newClient: 'y', share: 'y' };
   set(S); assert.deepEqual(docList(k, 'firma').map(x => x.id), ['dotaznik']);
   set({ ...S, KONATEL_ZMLUVY: 'ano', SPLNOMOCNENIA: 'ano', ZASTUPCA_MENO: 'Vymyslený Zástupca', ZASTUPCA_DIC: '9999999999', ZASTUPCA_REGISTER: 'OR' }); assert.deepEqual(docList(k, 'firma').map(x => x.id), ['dotaznik', 'vf', 'schvalenie', 'pmdu', 'pmsp']); assert.match(JSON.stringify(build('pmsp', k, 'firma', { rep: {} })), /Vymyslený Zástupca/);
+});
+test('prvý zamestnanec firmy: podpísané tlačivá dostane len mzdové oddelenie', { skip: !existsSync(new URL('../templates/RLZ.pdf', import.meta.url)) || !existsSync(new URL('../templates/EZU.pdf', import.meta.url)) }, async () => {
+  const cfgOn = { ...S, SPLNOMOCNENIA: 'ano', ZASTUPCA_MENO: 'Vymyslený Zástupca', ZASTUPCA_DIC: '9999999999', ZASTUPCA_REGISTER: 'OR', ZASTUPCA_OP: 'tajne-op', ZASTUPCA_PODPIS: png, SKUSKA_EMAILY: 'test@example.com' }, k = { role: 'kon', rel: '', konType: 'vf', share: 'y', newClient: 'y', hadEmp: 'n', coIban: 'SK3112000000198742637541' };
+  const forms = m => m.attachments.filter(a => /registracny list zamestnavatela|dohoda EZU/.test(a.filename)), size = m => forms(m).reduce((n, a) => n + a.content.length, 0);
+  set(cfgOn); assert.equal((await submit({ ...k, coIban: '' })).s, 422); assert.equal((await submit(k)).s, 200); assert.equal(forms(mails[0]).length, 2); assert.equal(forms(mails[1]).length, 0); assert.match(mails[0].html, /s podpisom splnomocnenca/); assert.match(mails[0].html, /9999999/); const full = size(mails[0]);
+  set({ ...cfgOn, ZASTUPCA_PODPIS: 'nie je obrázok' }); assert.ok(cfg.problems().some(p => p.k === 'ZASTUPCA_PODPIS')); assert.equal((await submit(k)).s, 200); assert.match(mails[0].html, /bez podpisu/); assert.ok(size(mails[0]) < full);
+  set(cfgOn); assert.equal((await submit({ ...k, mail: 'test@example.com' }, { test: true })).s, 200); assert.match(mails[0].html, /v skúške bez podpisu/); assert.ok(size(mails[0]) < full); const t = (await call('firm', {}, { f: 'js' }, 'GET')).t; assert.ok(!t.includes('tajne-op') && !t.includes(png.slice(30, 60)));
 });
 test('skúška ide len na povolené adresy a bez nahratých súborov', async () => {
   set(S); assert.equal((await submit({}, { test: true })).s, 403); set({ ...S, SKUSKA_EMAILY: 'Test@example.com' }); assert.equal((await submit({ mail: 'iny@example.org' }, { test: true })).s, 403);

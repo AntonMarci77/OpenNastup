@@ -1,6 +1,6 @@
 {
   "name": "opennastup",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "OpenNástup - nástupný dotazník zamestnanca pre mzdové kancelárie a zamestnávateľov na Slovensku / free Slovak employee onboarding form",
   "private": true,
   "license": "AGPL-3.0-or-later",

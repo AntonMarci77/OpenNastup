@@ -63,6 +63,13 @@ export const DOHODY = ['dbps', 'dpc', 'dvp', 'dpcs'];
 export const vsOk = v => { const s = String(v || '').replace(/\s/g, ''); return /^\d{10}$/.test(s) && +s % 11 === 0; };
 export const isDohoda = d => DOHODY.includes(d.rel);
 export const isKon = d => d.role === 'kon';
+// Zmluva o výkone funkcie (aj už podpísaná). Konateľ v klasifikácii zamestnaní nie je, Sociálna poisťovňa preto žiada kód 9999999
+// (stanovisko SP k evidencii analytických údajov, podnikajte.sk 1/2023; poučenie k registračnému listu FO). Pri pracovnej zmluve platí kód skutočnej práce.
+export const konVf = d => isKon(d) && ['vf', 'none'].includes(d.konType);
+export const ISCO_NONE = '9999999';
+// Firma, ktorá ešte nikoho nezamestnávala: treba ju najprv prihlásiť do registra zamestnávateľov
+export const newEmployer = d => isKon(d) && d.newClient === 'y' && d.hadEmp === 'n';
+export const pzLike = d => isKon(d) && ['pz', 'nonepz'].includes(d.konType);
 export const year = d => +(d.start || '').slice(0, 4) || new Date().getFullYear();
 export const PENS_OLD = ['starobny', 'predcasny', 'vysluhovy', 'zahranicny']; // § 11 ods. 6 ZDP
 export const kids = d => (d.kids || []).filter(k => k && (k.fn || k.ln || k.rc));
@@ -114,12 +121,12 @@ export function payrollChecks(d, brand) {
   if (!d.rc) todo('Bez slovenského rodného čísla: na prihlášku treba pohlavie, dátum a miesto narodenia, štátnu príslušnosť, prípadne pridelené BIČ/IČSZ.');
 
   for (const [k, n] of [['pos', 'pracovná pozícia'], ['isco', 'kód SK ISCO-08'], ['wage', 'mzda alebo odmena'], ['hours', 'týždenný pracovný čas'], ['wpCode', 'obec miesta výkonu práce']])
-    if (!d[k] && !(k === 'hours' && (d.rel === 'dvp' || (isKon(d) && d.konType !== 'pz')))) todo(`Chýba ${n}, zamestnanec údaj nevedel. Doplní zamestnávateľ${d.boss ? ` (kontakt: ${d.boss})` : ''}.`);
+    if (!d[k] && !(k === 'hours' && (d.rel === 'dvp' || konVf(d))) && !(['pos', 'isco'].includes(k) && konVf(d))) todo(`Chýba ${n}, zamestnanec údaj nevedel. Doplní zamestnávateľ${d.boss ? ` (kontakt: ${d.boss})` : ''}.`);
   if (d.iscoGuess) todo(`Kód SK ISCO-08 je návrh podľa názvu pozície „${d.pos}“, potvrďte ho.`);
   if (!d.rel && !isKon(d)) todo('Druh pracovnoprávneho vzťahu zamestnanec nevedel.');
 
   const w = num(d.wage), h = num(d.hours);
-  if (w && !isKon(d) || (isKon(d) && d.konType === 'pz' && w)) {
+  if (w && !isKon(d) || (pzLike(d) && w)) {
     const perH = d.wageUnit === 'h' ? w : (d.wageUnit === 'm' && h ? w / (h * 52 / 12) : null);
     if (perH !== null && perH < P.minH - 0.005) stop(`Mzda vychádza na ${perH.toFixed(2).replace('.', ',')} € za hodinu, minimálna hodinová mzda ${y} je ${String(P.minH).replace('.', ',')} € (1. stupeň náročnosti).`);
   }
@@ -159,30 +166,39 @@ export function payrollChecks(d, brand) {
   if (d.zp === 'new') todo('Zamestnanec ešte nemá zdravotnú poisťovňu. Prihlášku podáva sám do 8 dní (§ 6 ods. 1 zákona 580/2004), pripomeňte mu to.');
   if (d.zp === 'foreign') todo('Zahraničná zdravotná poisťovňa: overte S1/A1 a či má byť poistený v SR.');
 
+  const pct = num(d.pensPct), pctT = pct === null ? '' : String(pct).replace('.', ',') + ' %';
   if (d.pension === 'y') {
+    if (['starobny', 'predcasny'].includes(d.pensType)) info('Priznaný starobný alebo predčasný starobný dôchodok: poistenie v nezamestnanosti sa na zamestnanca nevzťahuje, PvN sa neplatí (§ 19 ods. 3 písm. b) zákona 461/2003).');
     if (d.pensType === 'invalidny') {
-      todo(`Invalidný dôchodok, miera poklesu ${d.pensPct === '70' ? 'nad 70 %' : d.pensPct === '40' ? '41 až 70 %' : 'neuvedená, treba zistiť'}: iné sadzby poistného podľa rozhodnutia.`);
+      todo(`Invalidný dôchodok, ${pct === null ? 'mieru poklesu treba zistiť' : 'miera poklesu ' + pctT}, ${d.invFrom ? 'invalidita uznaná od ' + skDate(d.invFrom) : 'dátum uznania invalidity chýba'}: iné sadzby poistného podľa rozhodnutia.`);
+      if (pct !== null && pct <= 40) todo('Na invalidný dôchodok treba pokles nad 40 %, zadané percento overte podľa rozhodnutia.');
+      if (pct > 70) info(`Pokles nad 70 %: poistenie v nezamestnanosti sa na zamestnanca nevzťahuje, PvN sa neplatí (§ 19 ods. 3 písm. b) zákona 461/2003).`);
       if (!d._files?.includes('pension')) todo('Chýba rozhodnutie o invalidnom dôchodku.');
     }
     if (d.pensType === 'predcasny') stop('Predčasný starobný dôchodok: pred prihlásením overte vplyv zamestnania na jeho výplatu.');
     if (isDohoda(d) && d.rel !== 'dbps') info('Dôchodca na dohode: výnimka podľa § 4 ods. 1 písm. b) a § 227a zákona 461/2003.');
   }
   if (d.oop === 'y') info(`Uplatňuje odvodovú odpočítateľnú položku ${P.oop} € mesačne (§ 138a a § 227a). SP treba oznámiť najneskôr prvý pracovný deň po oznámení (§ 231 ods. 1 písm. e)).`);
-  if (d.ztp === 'y') todo('Zdravotné postihnutie: polovičná sadzba zdravotného poistenia, potrebný doklad' + (d._files?.includes('ztp') ? ' (priložený).' : ' (zatiaľ chýba).'));
+  if (d.ztp === 'y') todo('Zdravotné postihnutie: polovičná sadzba zdravotného poistenia, potrebný doklad' + (d._files?.includes('ztp') ? ' (priložený).' : ' (zatiaľ chýba).') + (pct !== null && d.pensType !== 'invalidny' ? ` Pokles schopnosti ${pctT}${d.invFrom ? ', uznaný od ' + skDate(d.invFrom) : ''}.` : ''));
   if (d.zpMin === 'y') info('Viac zamestnávateľov: neuplatňuje dopočet do minimálneho preddavku na ZP (§ 16a ods. 5), oznámenie v prílohe.');
   else if (d.other === 'y' && d.otherKind !== 'szco') info('Viac zamestnávateľov: o neuplatnení dopočtu do minimálneho preddavku na ZP môže rozhodnúť do 8 dní (§ 16a ods. 5).');
   if (d.exe === 'y') todo('Zrážky zo mzdy alebo exekúcia: vyžiadať potvrdenie od predchádzajúceho zamestnávateľa' + (d.exeInfo ? ` (${d.exeInfo}).` : '.'));
   if (age !== null) { const e = y - +d.dob.slice(0, 4); if (!isDohoda(d) && !isKon(d) && (e >= 33 || d.childCare === 'y')) info(`Dovolenka 5 týždňov (§ 103 ods. 2 ZP): ${e >= 33 ? 'v roku nástupu má aspoň 33 rokov' : 'trvale sa stará o dieťa'}.`); }
 
   if (isKon(d)) {
+    if (konVf(d)) info(`Zmluva o výkone funkcie: kód SK ISCO-08 je ${ISCO_NONE}, konateľ v klasifikácii zamestnaní nie je.`);
     if (d.share === 'y') info('Štatutár s účasťou najmenej 50 %: vyznačiť v prihláške (§ 231 ods. 1 písm. o) zákona 461/2003).');
     if (d._kon && d._kon.found === false) todo('Meno zamestnanca sa v registri medzi konateľmi firmy nenašlo, overte.');
-    if (has(brand, 'contracts') && d.konType !== 'none') todo('Schválenie zmluvy konateľa valným zhromaždením alebo jediným spoločníkom nie je podpísané v aplikácii. Pri jedinom spoločníkovi treba na rozhodnutí o odmene úradne osvedčený podpis (§ 66 ods. 6 a § 132 ods. 1 ObZ).');
-    if (has(brand, 'contracts') && d.konType !== 'none' && !selfSigned(d)) todo('Za spoločnosť má zmluvu podpísať iná oprávnená osoba, jej podpis chýba.');
+    if (has(brand, 'contracts') && ['vf', 'pz'].includes(d.konType)) todo('Schválenie zmluvy konateľa valným zhromaždením alebo jediným spoločníkom nie je podpísané v aplikácii. Pri jedinom spoločníkovi treba na rozhodnutí o odmene úradne osvedčený podpis (§ 66 ods. 6 a § 132 ods. 1 ObZ).');
+    if (has(brand, 'contracts') && ['vf', 'pz'].includes(d.konType) && !selfSigned(d)) todo('Za spoločnosť má zmluvu podpísať iná oprávnená osoba, jej podpis chýba.');
   }
-  if (d.newClient === 'y') todo('Nový klient: podať registráciu zamestnávateľa do SP najneskôr deň pred nástupom prvého zamestnanca (§ 231 ods. 1 písm. a)) a do ZP do 8 pracovných dní, dohoda o EZU. Splnomocnenie pre SP a ZP čaká na overený alebo kvalifikovaný podpis.');
+  if (d.newClient === 'y') {
+    if (newEmployer(d)) todo('Nový zamestnávateľ: registračný list zamestnávateľa do SP najneskôr deň pred nástupom prvého zamestnanca (§ 231 ods. 1 písm. a) zákona 461/2003), do ZP do 8 pracovných dní. Postup je nižšie.');
+    todo('Splnomocnenie pre SP a ZP čaká na overený alebo kvalifikovaný podpis konateľa.');
+    if (!d.coIban) todo('Firma ešte nemá účet, IBAN chýba. Treba ho do registračného listu zamestnávateľa a do dávky pre zdravotnú poisťovňu.');
+  }
 
-  if (isKon(d) && has(brand, 'tpl') && (has(brand, 'contracts') && d.konType !== 'none' || d.newClient === 'y')) todo('Zmluva, rozhodnutie a splnomocnenia sú vzory z aplikácie. Pred použitím skontrolujte, či sedia na túto firmu.');
+  if (isKon(d) && has(brand, 'tpl') && (has(brand, 'contracts') && ['vf', 'pz'].includes(d.konType) || d.newClient === 'y')) todo('Zmluva, rozhodnutie a splnomocnenia sú vzory z aplikácie. Pred použitím skontrolujte, či sedia na túto firmu.');
   if (has(brand, 'noVyh') && canVyh(d)) todo('Vyhlásenie na uplatnenie NČZD a daňového bonusu dajte zamestnancovi podpísať zvlášť, v aplikácii chýba úradné tlačivo.');
   if (d.vyh === 'y') {
     const a = nczdAdvice(d);

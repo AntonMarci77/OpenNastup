@@ -4,6 +4,8 @@
 import { createHash } from 'node:crypto'; import { existsSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 const FILES = [
   { to: 'templates/SP45.docx', sha: 'ecf68ab163e3dd707b2a2c7ba4d019b16fb26b1620038bb66dde6318d2572aeb', name: 'Tlačivo č. 45 (Sociálna poisťovňa)', url: 'https://www.socpoist.sk/api/idsp/download/99fe9abc-10b9-4e34-b891-811871580893' },
+  { to: 'templates/RLZ.pdf', sha: '3f1f39c5e57e863df494aef62ccc1c26a417d96d092953fe9d946cbb34a82f10', name: 'Registračný list zamestnávateľa (Sociálna poisťovňa)', url: 'https://www.socpoist.sk/api/idsp/download/7724d541-99ba-4006-ac51-2e85a2076099' },
+  { to: 'templates/EZU.pdf', sha: '71bb55e9b746aca800d9362a41280ab4ccf0a2c62c6dcf5c431be3a35a01b2eb', name: 'Dohoda o používaní elektronických služieb (Sociálna poisťovňa)', url: 'https://www.socpoist.sk/api/idsp/download/b18e5c18-9d7d-435d-a87b-4b9ff1eb1173' },
   { to: 'tests/schemas/RLZEC-v2027.xsd', sha: '19539fd6f42548d721e60b1939ecafb96d3a7519e384e2e98bd58bb815e130b0', name: 'Schéma registračného listu (Sociálna poisťovňa)', url: 'https://www.socpoist.sk/sites/default/files/2026-11/RLZEC-v2027.xsd', test: 1 },
   { to: 'tests/schemas/F-512.xsd', sha: '133c3ea3cabfc1b7fd2f8732619e3da48f9709226314806047d4ce537056a9bb', name: 'Schéma dávky 601, F-512 (ÚDZS)', url: 'https://www.udzs-sk.sk/wp-content/uploads/2025/12/MU_12_14_2014_F_512_Datove-rozhranie-pre-XML-format-davky-601.pdf', test: 1, pdf: 1 },
 ];

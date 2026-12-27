@@ -5,7 +5,7 @@ import { mkRC } from './pomocka.js';
 import { setFirms } from '../public/shared/firms.js';
 // dve vymyslené firmy: jedna bez zmlúv, druhá so zmluvami a splnomocneniami
 const A = { short: 'A', name: 'A s. r. o.', addr: 'Kvetná 1, 831 02 Bratislava', ico: '99999999', contact: 'mzdy@example.com', mailBy: 'služba Resend' };
-setFirms({ a: { ...A, key: 'a' }, b: { ...A, key: 'b', contracts: true, powers: true, rep: 'Skúška Vymyslená', dic: '9999999999', or: 'OR' } });
+setFirms({ a: { ...A, key: 'a' }, b: { ...A, key: 'b', contracts: true, powers: true, powerDu: true, rep: 'Skúška Vymyslená', dic: '9999999999', or: 'OR' } });
 const isco = JSON.parse(readFileSync(new URL('../public/data/isco.json', import.meta.url))), obce = JSON.parse(readFileSync(new URL('../public/data/obce.json', import.meta.url)));
 test('rodné číslo', () => { const r = mkRC('955512001') || mkRC('955512002'); const p = R.parseRC(r); assert.ok(p.ok); assert.equal(p.sex, 'F'); assert.equal(p.dob, '1995-05-12'); assert.equal(R.parseRC(String(+r + 1)).ok, false); assert.equal(R.parseRC('123').ok, false); });
 test('IBAN', () => { assert.ok(R.ibanOk('SK31 1200 0000 1987 4263 7541')); assert.ok(!R.ibanOk('SK31 1200 0000 1987 4263 7542')); });
@@ -28,9 +28,27 @@ test('kontroly pre mzdárku', () => {
 });
 test('odpovede na skryté otázky sa zahodia', () => { const c = clean({ role: 'emp', share: 'y', soleOwner: 'y', student: 'n', stName: 'X', cit: 'SK', stay: 'work' }, 'b'); assert.deepEqual([c.share, c.soleOwner, c.stName, c.stay], [undefined, undefined, undefined, undefined]); });
 test('každá otázka má štyri jazyky', () => { for (const s of STEPS) { assert.equal(s.t.length, 4); for (const f of s.f) { if (f.l) assert.equal(f.l.filter(Boolean).length, 4, f.k); if (f.h) assert.equal(f.h.filter(Boolean).length, 4, f.k); for (const o of f.o || []) assert.equal(o[1].filter(Boolean).length, 4, f.k + o[0]); } } });
-test('dokumenty', () => { const d = { role: 'kon', konType: 'vf', soleOwner: 'y', soleKon: 'y', newClient: 'y', share: 'y', vyh: 'y', start: '2027-02-01', wage: '60', company: { name: 'X', ico: '1' }, fn: 'A', ln: 'B' };
+test('dokumenty', () => { const d = { role: 'kon', konType: 'vf', soleOwner: 'y', soleKon: 'y', newClient: 'y', hadEmp: 'n', share: 'y', vyh: 'y', start: '2027-02-01', wage: '60', company: { name: 'X', ico: '1' }, fn: 'A', ln: 'B' };
   assert.deepEqual(docList(d, 'b').map(x => x.id + ':' + x.how), ['dotaznik:draw', 'vyhlasenie:draw', 'vf:draw', 'schvalenie:cert', 'pmdu:draw', 'pmsp:cert']); assert.deepEqual(docList(d, 'a').map(x => x.id), ['dotaznik', 'vyhlasenie']);
   for (const x of docList(d, 'b')) assert.ok(!JSON.stringify(build(x.id, d, 'b')).match(/undefined|null,|NaN|—/), x.id); });
+
+test('konateľ: kód zamestnania podľa zmluvy', async () => {
+  process.env.APP_SECRET ||= 'len-na-skusanie-0123456789-abcdefghij'; const { regData } = await import('../lib/reg.js');
+  const k = { role: 'kon', share: 'y', start: '2027-02-01', isco: '1120002', company: { name: 'X s. r. o.', ico: '1' } }, f = o => { const x = regData({ ...k, ...o }, 'b', 'r', '2027-01-15'); return [x.isco, x.hrs, x.pom]; };
+  assert.deepEqual(f({ konType: 'vf' }), ['9999999', '99.99', '4']); assert.deepEqual(f({ konType: 'none' }), ['9999999', '99.99', '4']); assert.deepEqual(f({ konType: 'pz', hours: '5' }), ['1120002', '5.00', '2']); assert.deepEqual(f({ konType: 'nonepz', hours: '5' }), ['1120002', '5.00', '2']);
+  const c = clean({ ...k, konType: 'vf', pos: 'riaditeľ' }, 'b'); assert.equal(c.pos, undefined); assert.ok(!R.payrollChecks(c, 'b').some(x => /Chýba (pracovná pozícia|kód)/.test(x.t)));
+});
+test('invalidita: percento, dátum a poistenie v nezamestnanosti', () => {
+  const t = o => R.payrollChecks({ start: '2027-02-01', _today: '2027-01-15', pension: 'y', pensType: 'invalidny', ...o }, 'a').map(x => x.t).join('\n');
+  assert.match(t({ pensPct: '75', invFrom: '2024-03-01' }), /75 %.*1\. 3\. 2024[\s\S]*§ 19 ods\. 3/); assert.doesNotMatch(t({ pensPct: '70' }), /PvN/); assert.match(t({}), /treba zistiť.*chýba/); assert.match(t({ pensType: 'starobny' }), /PvN/);
+  assert.equal(clean({ ztp: 'n', pension: 'n', pensPct: '50', invFrom: '2024-03-01' }, 'a').pensPct, undefined);
+});
+test('nový zamestnávateľ: účet firmy je povinný alebo sa pošle neskôr', () => {
+  const F = STEPS[0].f, q = (k, d) => { const f = F.find(x => x.k === k); return !f.show || f.show(d, 'b'); }, n = { role: 'kon', newClient: 'y', company: { name: 'X' } };
+  assert.ok(F.find(x => x.k === 'coIban').req); assert.ok(q('coIban', n)); assert.ok(!q('coIban', { ...n, coNoIban: true })); assert.ok(!q('spVs', { ...n, hadEmp: 'n' })); assert.ok(q('spVs', { ...n, hadEmp: 'y' }));
+  assert.ok(R.newEmployer({ ...n, hadEmp: 'n' })); assert.ok(!R.newEmployer({ ...n, hadEmp: 'y' })); assert.ok(R.payrollChecks({ ...n, hadEmp: 'n', start: '2027-02-01' }, 'b').some(x => /IBAN chýba/.test(x.t)));
+});
+test('návod na podpis je v každom jazyku', async () => { const { howTo } = await import('../public/shared/howto.js'); const all = new Set(); for (const l of ['sk', 'en', 'ua', 'hu']) { const g = howTo('pmsp', {}, 'b', l); assert.equal(g.ways.length, 3); assert.ok(g.ways.every(w => w.t && w.s.every(Boolean) && /mzdy@example\.com/.test(w.s.at(-1)))); all.add(g.p); } assert.equal(all.size, 4); assert.equal(howTo('dotaznik', {}, 'b', 'sk'), null); });
 
 test('registrácie: súbory prejdú úradnými schémami', async () => {
   process.env.APP_SECRET ||= 'len-na-skusanie-0123456789-abcdefghij';

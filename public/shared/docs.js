@@ -1,7 +1,7 @@
 // Texty dokumentov v blokoch. Ten istý zdroj vykreslí náhľad v telefóne (HTML) aj výsledné PDF na serveri,
 // takže zamestnanec podpisuje presne to, čo vidí. Dokumenty sú po slovensky.
 // Bloky: h1, h2, p, c (na stred), kv [[názov, hodnota]], li [], sig [{who, line, by:'emp'|null}], note
-import { skDate, eur, num, parseRC, ibanFmt, isKon, isDohoda, isThird, isForeign, nczdAdvice, canVyh, canMom, selfSigned, bonusKids, kids, year, paramsFor, bankOf } from './rules.js';
+import { skDate, eur, num, parseRC, ibanFmt, isKon, konVf, ISCO_NONE, isDohoda, isThird, isForeign, nczdAdvice, canVyh, canMom, selfSigned, bonusKids, kids, year, paramsFor, bankOf } from './rules.js';
 import { STEPS, FILES, steps, visible } from './schema.js';
 import { BRANDS, has, fill } from './firms.js';
 
@@ -24,10 +24,10 @@ export function docList(d, brand) {
   if (has(brand, 'contracts') && isKon(d)) {
     if (d.konType === 'vf') add('vf', 'Zmluva o výkone funkcie konateľa');
     if (d.konType === 'pz') add('pz', 'Pracovná zmluva');
-    if (d.konType !== 'none') add('schvalenie', d.soleOwner === 'y' ? 'Rozhodnutie jediného spoločníka' : 'Rozhodnutie valného zhromaždenia', 'cert');
+    if (['vf', 'pz'].includes(d.konType)) add('schvalenie', d.soleOwner === 'y' ? 'Rozhodnutie jediného spoločníka' : 'Rozhodnutie valného zhromaždenia', 'cert');
   }
   if (has(brand, 'powers') && isKon(d)) {
-    if (d.newClient === 'y') { add('pmdu', 'Plná moc pre daňový úrad'); add('pmsp', 'Splnomocnenie pre Sociálnu poisťovňu a zdravotné poisťovne', 'cert'); }
+    if (d.newClient === 'y') { if (has(brand, 'powerDu')) add('pmdu', 'Plná moc pre daňový úrad'); add('pmsp', 'Splnomocnenie pre Sociálnu poisťovňu a zdravotné poisťovne', 'cert'); }
   }
   return L;
 }
@@ -70,8 +70,8 @@ export function rlfo(d) {
   const typ = isKon(d) ? 'konateľ' : ({ tpp: 'pracovný pomer', dpc: 'DoPČ', dvp: 'DoVP', dbps: 'DoBPŠ', dpcs: 'DoPČ sezónna' })[d.rel] || '';
   return [
     ['Miesto výkonu práce (kód obce)', d.wpCode ? `${d.wpCode} ${d.wp}` : ''],
-    ['Druh vykonávanej práce (SK ISCO-08)', d.isco ? `${d.isco} ${d.iscoName || ''}${d.iscoGuess ? ' (návrh, potvrdiť)' : ''}` : ''],
-    ['Rozsah pracovného času týždenne', num(d.hours) !== null ? num(d.hours).toFixed(2).replace('.', ',') : d.rel === 'dvp' || (isKon(d) && d.konType !== 'pz') ? '99,99 (rozsah nie je určený)' : ''],
+    ['Druh vykonávanej práce (SK ISCO-08)', konVf(d) ? `${ISCO_NONE} (konateľ, v klasifikácii zamestnaní nie je)` : d.isco ? `${d.isco} ${d.iscoName || ''}${d.iscoGuess ? ' (návrh, potvrdiť)' : ''}` : ''],
+    ['Rozsah pracovného času týždenne', num(d.hours) !== null ? num(d.hours).toFixed(2).replace('.', ',') : d.rel === 'dvp' || konVf(d) ? '99,99 (rozsah nie je určený)' : ''],
     ['Právny vzťah', typ], ['Vznik právneho vzťahu', skDate(d.start)],
     ['Štatutár s účasťou aspoň 50 %', isKon(d) ? (d.share === 'y' ? '1 (áno)' : '0 (nie)') : '0 (nie)'],
     ['Pohlavie', { F: 'žena', M: 'muž' }[d.sex || rc.sex] || ''],
@@ -91,7 +91,7 @@ export const gdpr = b => [
 
 function declarations(d) {
   const L = ['Vyhlasujem, že uvedené údaje sú úplné a pravdivé a každú ich zmenu bez zbytočného odkladu oznámim zamestnávateľovi.', 'Oboznámil(a) som sa s informáciou o spracúvaní osobných údajov.', 'Súhlasím, aby som vyhlásenie k dani, oznámenia a ich zmeny doručoval(a) zamestnávateľovi elektronickými prostriedkami (§ 36 ods. 6 a 7 zákona č. 595/2003 Z. z.).'];
-  if (!d.cash) L.push(isKon(d) && d.konType !== 'pz' ? 'Žiadam o poukazovanie odmeny na uvedený účet.' : 'Žiadam o poukazovanie mzdy na uvedený účet (§ 130 ods. 8 Zákonníka práce).');
+  if (!d.cash) L.push(konVf(d) ? 'Žiadam o poukazovanie odmeny na uvedený účet.' : 'Žiadam o poukazovanie mzdy na uvedený účet (§ 130 ods. 8 Zákonníka práce).');
   if (d.ePay === 'y') L.push('Súhlasím s doručovaním výplatnej pásky na uvedený e-mail.');
   if (d.stConsent) L.push('Súhlasím s overením môjho štatútu študenta podľa rodného čísla na portáli www.potvrdeniaonavsteveskoly.sk.');
   return L;
@@ -181,13 +181,13 @@ export function build(id, d, brand, ctx = {}) {
 
   if (id === 'pmsp') {
     const r = ctx.rep || {};
-    return [{ h1: 'Splnomocnenie' }, { h2: 'Splnomocniteľ' }, { kv: [...firm, ['Konateľ', nm], ['Rodné číslo konateľa', d.rc ? parseRC(d.rc).fmt || d.rc : skDate(d.dob)]] },
+    return [{ h1: 'Splnomocnenie' }, { h2: 'Splnomocniteľ' }, { kv: [...firm, ...(d.spVs ? [['Variabilný symbol v SP', d.spVs]] : []), ['Konateľ', nm], ['Rodné číslo konateľa', d.rc ? parseRC(d.rc).fmt || d.rc : skDate(d.dob)]] },
       { p: 'týmto podľa § 31 a nasl. zákona č. 40/1964 Zb. Občiansky zákonník splnomocňuje' },
-      { h2: 'Splnomocnenca' }, { kv: [['Spoločnosť', N.name], ['Sídlo', N.addr], ['IČO', N.ico], ['Zapísaná', N.or], ['Konateľ', N.rep], ['Bydlisko', r.addr], ['Rodné číslo', r.rc], ['Číslo OP', r.op]].filter(x => x[1]) },
-      { p: 'na zastupovanie pred Sociálnou poisťovňou a zdravotnými poisťovňami vo všetkých činnostiach a úkonoch, ktoré súvisia s plnením povinností zamestnávateľa podľa § 231 zákona č. 461/2003 Z. z. o sociálnom poistení a podľa § 20 a § 24 zákona č. 580/2004 Z. z. o zdravotnom poistení, najmä na registráciu splnomocniteľa, uzatvorenie dohody o používaní elektronických služieb, zasielanie registračných listov fyzických osôb, oznámení a mesačných výkazov poistného a príspevkov elektronicky.' },
+      { h2: 'Splnomocnenca' }, { kv: [['Spoločnosť', N.name], ['Sídlo', N.addr], ['IČO', N.ico], ['Zapísaná', N.or], ['V zastúpení', `${N.rep}, ${N.repRole || 'konateľ'}`], ['Bydlisko', r.addr], ['Rodné číslo', r.rc], ['Číslo OP', r.op], ['Prihlasovacie meno do eSlužieb SP', r.login], ...(ctx.test ? [['Osobné údaje zástupcu', 'v skúške sa nevypisujú']] : [])].filter(x => x[1]) },
+      { p: 'na zastupovanie pred Sociálnou poisťovňou a zdravotnými poisťovňami vo všetkých činnostiach a úkonoch, ktoré súvisia s plnením povinností zamestnávateľa podľa § 231 zákona č. 461/2003 Z. z. o sociálnom poistení a podľa § 20 a § 24 zákona č. 580/2004 Z. z. o zdravotnom poistení, najmä na registráciu splnomocniteľa vrátane podpísania registračného listu zamestnávateľa, uzatvorenie dohody o používaní elektronických služieb, zasielanie registračných listov fyzických osôb, oznámení, mesačných výkazov poistného a príspevkov a evidenčných listov dôchodkového poistenia elektronicky.' },
       { p: 'Splnomocnenec je oprávnený konať vo všetkých súvisiacich veciach a splnomocniť v uvedenom rozsahu ďalšiu osobu. Splnomocnenie platí odo dňa podpisu do jeho písomného odvolania alebo vypovedania.' },
       { p: `V ${dots} dňa ${dots}` }, { sig: [{ who: `${C.name}\n${nm}, konateľ\n(úradne osvedčený alebo kvalifikovaný elektronický podpis)`, by: null }] },
-      { p: 'Plnomocenstvo prijímam.' }, { sig: [{ who: `${N.name}\n${N.rep}, konateľ`, by: null }] }];
+      { p: 'Plnomocenstvo prijímam.' }, { sig: [{ who: `${N.name}\n${N.rep}, ${N.repRole || 'konateľ'}`, by: null }] }];
   }
   return [];
 }

@@ -68,11 +68,11 @@ Each value can be an environment variable or an entry in `nastavenia.json`; the 
 | `SURNE`, `MZDY_TELEFON` | | copy for starts within three days, payroll phone |
 | `SKUSKA_EMAILY` | | addresses allowed to use the trial at `/?skuska`; nothing goes to payroll or the authorities |
 | `SP_PRIHLASENIE`, `KLIENTI_ICO` | | preliminary registration: `vypnute` (default, off), `rucne` (manual), `automaticky` (automatic) and the client company numbers it is allowed for |
-| `KONATEL_ZMLUVY`, `SPLNOMOCNENIA` | | `ano` switches on director contracts and powers of attorney. They are templates, have them checked by a lawyer. The representative comes from `ZASTUPCA_MENO`, `ZASTUPCA_DIC`, `ZASTUPCA_REGISTER`, `ZASTUPCA_ID_FS`, `ZASTUPCA_ADRESA`. |
+| `KONATEL_ZMLUVY`, `SPLNOMOCNENIA` | | `ano` switches on director contracts and powers of attorney. They are templates, have them checked by a lawyer. The representative comes from `ZASTUPCA_MENO`, `ZASTUPCA_DIC`, `ZASTUPCA_REGISTER`, `ZASTUPCA_ID_FS`, `ZASTUPCA_ADRESA`, `ZASTUPCA_FUNKCIA`. For a company hiring its first employee the payroll office also gets the filled-in employer registration sheet and the e-services agreement of the Social Insurance Agency. Note that the power of attorney contains the personal data from `ZASTUPCA_RC`, `ZASTUPCA_OP` and `ZASTUPCA_ADRESA` and goes to anyone who says they are the director of a new company; leave them empty if you do not want that. |
 | `HOSTING`, `GDPR_DOPLNOK` | | hosting name and an extra paragraph for the privacy information |
 | `LIMIT_ZA_HODINU`, `ZDROJOVY_KOD` | | submissions per hour (30), link to your source code if you changed the program |
 
-Secrets belong **only** in environment variables or `.env`: `APP_SECRET`, `SPRAVA_HESLO`, `RESEND_API_KEY` or `SMTP_SERVER`, `SMTP_PORT`, `SMTP_MENO`, `SMTP_HESLO`, and for powers of attorney `ZASTUPCA_RC` and `ZASTUPCA_OP`. Mail is never sent unencrypted.
+Secrets belong **only** in environment variables or `.env`: `APP_SECRET`, `SPRAVA_HESLO`, `RESEND_API_KEY` or `SMTP_SERVER`, `SMTP_PORT`, `SMTP_MENO`, `SMTP_HESLO`, and for powers of attorney `ZASTUPCA_RC`, `ZASTUPCA_OP`, `ZASTUPCA_PRIHLASENIE` (login to the agency's e-services) and `ZASTUPCA_PODPIS` (the representative's signature as a base64 PNG or JPG up to 45 kB; signed forms go only to the payroll office, never to the person filling in the form). Mail is never sent unencrypted.
 
 The employer's variable symbols are deliberately not in the settings. The employer writes them in the [e-mail to the employee](docs/vzorove-e-maily.md).
 
@@ -99,11 +99,11 @@ The program is free. Checked on 26 December 2026, without VAT: Vercel Pro [20 to
 
 ## Official forms
 
-The tax allowance declaration is in `templates` as the unmodified file [published by the tax administration](https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Zverejnovanie_dok/Vzory_tlaciv/Zavisla_cinnost_5ZD/2026/2026.12.21_vyhlas_nezdan_p1.pdf). Form no. 45 of the Social Insurance Agency is downloaded from its website during installation by `tools/stiahni.js`, which checks that it has not changed. If that fails, the app works without preliminary registration; save [the form](https://www.socpoist.sk/api/idsp/download/99fe9abc-10b9-4e34-b891-811871580893) as `templates/SP45.docx` yourself.
+The tax allowance declaration is in `templates` as the unmodified file [published by the tax administration](https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Zverejnovanie_dok/Vzory_tlaciv/Zavisla_cinnost_5ZD/2026/2026.12.21_vyhlas_nezdan_p1.pdf). Form no. 45, the employer registration sheet and the e-services agreement of the Social Insurance Agency are downloaded from its website during installation by `tools/stiahni.js`, which checks that they have not changed. If that fails, the app works without them; save [form no. 45](https://www.socpoist.sk/api/idsp/download/99fe9abc-10b9-4e34-b891-811871580893) as `templates/SP45.docx`, [the registration sheet](https://www.socpoist.sk/api/idsp/download/7724d541-99ba-4006-ac51-2e85a2076099) as `templates/RLZ.pdf` and [the agreement](https://www.socpoist.sk/api/idsp/download/b18e5c18-9d7d-435d-a87b-4b9ff1eb1173) as `templates/EZU.pdf` yourself.
 
 ## Check every year
 
-This version contains the **2027 parameters**. Every year check: the subsistence minimum and minimum wage (`PARAMS` in `public/shared/rules.js`), the declaration form and its coordinates (`lib/pdf.js`), the RLZEC schema and form no. 45, the batch 601 interface (F-512) and insurer codes, SK ISCO-08 and municipality codes, and the wording of the law and documents (`public/shared/docs.js`). New versions are not promised.
+This version contains the **2027 parameters**. Every year check: the subsistence minimum and minimum wage (`PARAMS` in `public/shared/rules.js`), the declaration form and its coordinates (`lib/pdf.js`), the RLZEC schema and the forms of the Social Insurance Agency, the batch 601 interface (F-512) and insurer codes, SK ISCO-08 and municipality codes, and the wording of the law and documents (`public/shared/docs.js`). New versions are not promised.
 
 The occupation and municipality lists follow decrees 449/2020 and 597/2002, repealed from 1 January 2027 by [Act 344/2026](https://static.slov-lex.sk/static/SK/ZZ/2026/344/20270101.html). The valid lists are then published on the Statistical Office website, which was unavailable at release time, so we have not verified whether any codes changed.
 

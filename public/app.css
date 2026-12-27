@@ -51,3 +51,4 @@ details.doc{border:1px solid var(--line);border-radius:var(--rs);margin:10px 0;b
 @media(max-width:350px){.f.h{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .src{font-size:13px;padding-top:18px}.src a{color:var(--mute)}
+.guide{margin-top:8px;font-size:15px;line-height:1.5}.guide b{font-weight:600}.guide p{margin:4px 0 6px}.guide details{border-top:1px solid var(--line);padding:9px 0}.guide summary{cursor:pointer;font-weight:600}.guide ol{margin:6px 0 2px;padding-left:20px}.guide li{margin:5px 0;overflow-wrap:anywhere}.todo{border-top:1px solid var(--line);padding:4px 0 10px}

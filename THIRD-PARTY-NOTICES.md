@@ -22,6 +22,7 @@ Tieto súbory patria svojim vydavateľom a v repozitári nie sú. Sťahuje ich `
 | Súbor / File | Vydavateľ / Publisher |
 |---|---|
 | `SP45.docx`, tlačivo číslo 45 | Sociálna poisťovňa |
+| `RLZ.pdf`, registračný list zamestnávateľa, a `EZU.pdf`, dohoda o používaní elektronických služieb | Sociálna poisťovňa |
 | `RLZEC-v2027.xsd` (len na testy) | Sociálna poisťovňa |
 | `F-512.xsd`, dávka 601 (len na testy) | Úrad pre dohľad nad zdravotnou starostlivosťou |
 
